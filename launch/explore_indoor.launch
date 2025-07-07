@@ -1,0 +1,63 @@
+<launch>
+
+  <!-- 全局参数 -->
+  <arg name="robot_num" default="3"/>
+  <arg name="test_id" default="0003"/>
+  <arg name="rosbag_record" default="false"/>
+  <arg name="bag_path" default="~/Desktop"/>
+  <arg name="bag_name_prefix" default="tare_indoor"/>
+  <arg name="rviz" default="true"/>
+  <arg name="use_boundary" default="false"/>
+  <arg name="scenario" default="indoor"/>
+
+  <!-- 启动 robot_id = 0 -->
+  <group ns="vehicle0">
+    <include file="$(find tare_planner)/launch/explore.launch">
+      <arg name="robot_id" value="0"/>
+      <arg name="robot_num" value="$(arg robot_num)"/>
+      <arg name="test_id" value="$(arg test_id)"/>
+      <arg name="rosbag_record" value="$(arg rosbag_record)"/>
+      <arg name="bag_path" value="$(arg bag_path)"/>
+      <arg name="bag_name_prefix" value="$(arg bag_name_prefix)"/>
+      <arg name="rviz" value="true"/> 
+      <arg name="scenario" value="$(arg scenario)"/>
+    </include>
+
+    <group if="$(arg use_boundary)">
+      <node pkg="tare_planner" type="navigationBoundary" name="navigationBoundary" output="screen" required="true">
+        <param name="boundary_file_dir" type="string" value="$(find tare_planner)/data/boundary.ply"/>
+        <param name="sendBoundary" type="bool" value="true"/>
+        <param name="sendBoundaryInterval" type="int" value="2"/>
+      </node>
+    </group>
+  </group>
+
+  <!-- 启动 robot_id = 1 -->
+  <group ns="vehicle1">
+    <include file="$(find tare_planner)/launch/explore.launch">
+      <arg name="robot_id" value="1"/>
+      <arg name="robot_num" value="$(arg robot_num)"/>
+      <arg name="test_id" value="$(arg test_id)"/>
+      <arg name="rosbag_record" value="$(arg rosbag_record)"/>
+      <arg name="bag_path" value="$(arg bag_path)"/>
+      <arg name="bag_name_prefix" value="$(arg bag_name_prefix)"/>
+      <arg name="rviz" value="true"/>
+      <arg name="scenario" value="$(arg scenario)"/>
+    </include>
+  </group>
+
+  <!-- 启动 robot_id = 2 -->
+  <group ns="vehicle2">
+    <include file="$(find tare_planner)/launch/explore.launch">
+      <arg name="robot_id" value="2"/>
+      <arg name="robot_num" value="$(arg robot_num)"/>
+      <arg name="test_id" value="$(arg test_id)"/>
+      <arg name="rosbag_record" value="$(arg rosbag_record)"/>
+      <arg name="bag_path" value="$(arg bag_path)"/>
+      <arg name="bag_name_prefix" value="$(arg bag_name_prefix)"/>
+      <arg name="rviz" value="true"/>
+      <arg name="scenario" value="$(arg scenario)"/>
+    </include>
+  </group>
+
+</launch>
