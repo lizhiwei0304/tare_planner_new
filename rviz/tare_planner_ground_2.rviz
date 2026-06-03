@@ -9,7 +9,7 @@ Panels:
         - /PointCloud22
         - /PointCloud23
       Splitter Ratio: 0.5466237664222717
-    Tree Height: 1184
+    Tree Height: 443
   - Class: rviz/Selection
     Name: Selection
   - Class: rviz/Tool Properties
@@ -80,7 +80,7 @@ Visualization Manager:
           Marker Topic: /vehicle2/logging/tare_visualizer/exploring_subspaces
           Name: ExploringSubspaces
           Namespaces:
-            "": true
+            {}
           Queue Size: 100
           Value: true
         - Alpha: 1
@@ -614,8 +614,8 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 100.52115631103516
-        Y: 49.11780548095703
+        X: -11.289926528930664
+        Y: 86.68817901611328
         Z: 0.704297661781311
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806

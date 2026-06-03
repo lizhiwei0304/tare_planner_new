@@ -4,6 +4,8 @@ sub_terrain_map_topic_: terrain_map
 sub_terrain_map_ext_topic_: terrain_map_ext
 sub_state_estimation_topic_: state_estimation_at_scan
 sub_registered_scan_topic_: registered_scan
+# sub_state_estimation_topic_: state_estimation_noisy
+# sub_registered_scan_topic_: transformed_cloud
 sub_coverage_boundary_topic_: sensor_coverage_planner/coverage_boundary
 sub_viewpoint_boundary_topic_: navigation_boundary
 sub_nogo_boundary_topic_: sensor_coverage_planner/nogo_boundary
@@ -70,8 +72,8 @@ keypose_graph/kAddEdgeCollisionCheckRadius: 0.4
 keypose_graph/kAddEdgeCollisionCheckPointNumThr: 1
 
 # ViewPointManager
-viewpoint_manager/number_x: 50
-viewpoint_manager/number_y: 50
+viewpoint_manager/number_x: 80
+viewpoint_manager/number_y: 80
 viewpoint_manager/number_z: 1
 viewpoint_manager/resolution_x: 0.5
 viewpoint_manager/resolution_y: 0.5
