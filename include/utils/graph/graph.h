@@ -10,10 +10,12 @@
  */
 #pragma once
 
-#include <vector>
+#include <chrono>
+#include <cstdint>
 #include <cmath>
 #include <queue>
 #include <unordered_map>
+#include <vector>
 
 #include <Eigen/Core>
 
@@ -52,6 +54,19 @@ public:
   int GetNodeDegrees(int node_id);
   double GetShortestPath(int from_node_id, int to_node_id, bool get_path, nav_msgs::Path& shortest_path,
                          std::vector<int>& node_ids, bool ignore_cutoff_edge = true);
+  void ResetAStarRuntimeStats()
+  {
+    astar_runtime_ms_ = 0.0;
+    astar_call_count_ = 0;
+  }
+  double GetAStarRuntimeMs() const
+  {
+    return astar_runtime_ms_;
+  }
+  std::uint64_t GetAStarCallCount() const
+  {
+    return astar_call_count_;
+  }
   void GetVisualizationMarkers(visualization_msgs::Marker& node_marker, visualization_msgs::Marker& edge_marker) const;
   void GetEdgeWeightMarkers(visualization_msgs::MarkerArray& edge_weight_marker) const;
 
@@ -169,6 +184,8 @@ private:
   bool (*node_constraint_function_)(const T& node);
   // Distance threshold to not consider an edge when searching for a path
   double kEdgeCutOffDistanceThreshold;
+  mutable double astar_runtime_ms_ = 0.0;
+  mutable std::uint64_t astar_call_count_ = 0;
 };
 
 template <class T>
@@ -627,6 +644,8 @@ template <class T>
 double Graph<T>::AStarSearch(int from_node_index, int to_node_index, bool get_path, std::vector<int>& node_indices,
                              bool ignore_cutoff_edge) const
 {
+  const auto astar_start = std::chrono::steady_clock::now();
+  ++astar_call_count_;
   MY_ASSERT(NodeIndexInRange(from_node_index));
   MY_ASSERT(NodeIndexInRange(to_node_index));
   MY_ASSERT(distance_function_ != nullptr);
@@ -707,6 +726,8 @@ double Graph<T>::AStarSearch(int from_node_index, int to_node_index, bool get_pa
     std::reverse(node_indices.begin(), node_indices.end());
   }
 
+  astar_runtime_ms_ +=
+      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - astar_start).count();
   return found_path ? shortest_dist : misc_utils_ns::INF_DISTANCE;
 }
 

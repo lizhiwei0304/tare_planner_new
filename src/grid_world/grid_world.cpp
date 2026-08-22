@@ -1898,6 +1898,14 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
     const std::shared_ptr<viewpoint_manager_ns::ViewPointManager>& viewpoint_manager, std::vector<tare::Robot>& robots,
     std::vector<int>& ordered_cell_indices, const std::unique_ptr<keypose_graph_ns::KeyposeGraph>& keypose_graph)
 {
+  global_path_search_runtime_ms_ = 0.0;
+  global_solver_compute_runtime_ms_ = 0.0;
+  global_path_build_runtime_ms_ = 0.0;
+  grid_world_astar_runtime_ms_ = 0.0;
+  astar_matrix_runtime_ms_ = 0.0;
+  astar_call_count_ = 0;
+  roadmap_.ResetAStarRuntimeStats();
+
   for (int i = 0; i < robots.size(); i++)
   {
     if (robots[i].id_ != i)
@@ -1998,7 +2006,10 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
   GetDistanceMatricesWithTraversability(global_exploring_cell_indices_, robots, keypose_graph,
                                         distance_matrices_with_traversability);
   timer1.Stop(false);
-  int timer1_time = timer1.GetDuration();
+  double timer1_time = timer1.GetDuration("us") / 1000.0;
+  astar_matrix_runtime_ms_ = timer1_time;
+  grid_world_astar_runtime_ms_ = roadmap_.GetAStarRuntimeMs();
+  astar_call_count_ = roadmap_.GetAStarCallCount();
 
   misc_utils_ns::Timer timer11("Get distance matrix no comms");
   timer11.Start();
@@ -2006,7 +2017,8 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
   GetDistanceMatricesNoComms(global_exploring_cell_indices_, robots, distance_matrices_with_traversability,
                              distance_matrices_no_comms);
   timer11.Stop(false);
-  int timer11_time = timer11.GetDuration();
+  double timer11_time = timer11.GetDuration("us") / 1000.0;
+  global_path_search_runtime_ms_ = timer1_time + timer11_time;
   //////////////////////End getting distance matrix//////////////////////
 
   misc_utils_ns::Timer timer12("Get Initial routes");
@@ -2026,7 +2038,7 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
   MY_ASSERT(no_comms_vrp_solution.size() == robots.size());
 
   timer2.Stop(false);
-  int timer2_time = timer2.GetDuration();
+  double timer2_time = timer2.GetDuration("us") / 1000.0;
 
   misc_utils_ns::Timer timer3("Assumes comms VRP");
   timer3.Start();
@@ -2066,7 +2078,8 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
   }
 
   timer3.Stop(false);
-  int timer3_time = timer3.GetDuration();
+  double timer3_time = timer3.GetDuration("us") / 1000.0;
+  global_solver_compute_runtime_ms_ = timer2_time + timer3_time;
 
   // std::cout << "----Final solution----" << std::endl;
   // PrintVRPSolution(vrp_solution);
@@ -2142,7 +2155,8 @@ exploration_path_ns::ExplorationPath GridWorld::SolveGlobalVRP(
     global_path = GetGlobalExplorationPath(ordered_cell_indices, keypose_graph);
   }
   timer4.Stop(false);
-  int timer4_time = timer4.GetDuration();
+  double timer4_time = timer4.GetDuration("us") / 1000.0;
+  global_path_build_runtime_ms_ = timer4_time;
 
   // ROS_INFO_STREAM("global planning takes: dm(" << timer1_time << ") init(" << timer12_time << ") no-comms-VRP("
   //                                              << timer2_time << ") assume-comms-vrp(" << timer3_time << ")

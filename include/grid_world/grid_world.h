@@ -10,8 +10,9 @@
  */
 #pragma once
 
-#include <vector>
+#include <cstdint>
 #include <memory>
+#include <vector>
 #include <Eigen/Eigen>
 
 #include <ros/ros.h>
@@ -707,6 +708,34 @@ public:
   {
     return kRobotNum;
   }
+  double GetGlobalPathSearchRuntimeMs() const
+  {
+    return global_path_search_runtime_ms_;
+  }
+  double GetGlobalSolverComputeRuntimeMs() const
+  {
+    return global_solver_compute_runtime_ms_;
+  }
+  double GetGlobalPathBuildRuntimeMs() const
+  {
+    return global_path_build_runtime_ms_;
+  }
+  double GetGridWorldAStarRuntimeMs() const
+  {
+    return grid_world_astar_runtime_ms_;
+  }
+  double GetAStarMatrixRuntimeMs() const
+  {
+    return astar_matrix_runtime_ms_;
+  }
+  std::uint64_t GetAStarCallCount() const
+  {
+    return astar_call_count_;
+  }
+  int GetGlobalTaskCount() const
+  {
+    return static_cast<int>(global_exploring_cell_indices_.size());
+  }
   static void DecodeRoadmapEdgeWeight(double weight, tare::MobilityType& from_mobility_type,
                                       tare::MobilityType& to_mobility_type);
   bool RelayComms()
@@ -939,6 +968,12 @@ private:
   tare::TimeBudgetManager time_budget_manager_;
   int robot_in_current_cell_count_;
   bool robot_stuck_in_current_cell_;
+  double global_path_search_runtime_ms_ = 0.0;
+  double global_solver_compute_runtime_ms_ = 0.0;
+  double global_path_build_runtime_ms_ = 0.0;
+  double grid_world_astar_runtime_ms_ = 0.0;
+  double astar_matrix_runtime_ms_ = 0.0;
+  std::uint64_t astar_call_count_ = 0;
   std::vector<bool> visited_for_convoy_;
   bool wait_at_rendezvous_;
   int wait_at_rendezvous_count_;

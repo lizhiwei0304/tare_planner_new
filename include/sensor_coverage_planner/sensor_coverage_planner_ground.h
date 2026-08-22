@@ -10,7 +10,9 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include <Eigen/Core>
@@ -194,6 +196,38 @@ namespace sensor_coverage_planner_3d_ns
     ~SensorCoveragePlanner3D() = default;
 
   private:
+    struct RuntimeRecord
+    {
+      bool cycle_valid = false;
+      std::string status = "0";
+      int viewpoint_candidate_count = 0;
+      double scene_update_ms = 0.0;
+      double local_map_update_ms = 0.0;
+      double global_map_update_ms = 0.0;
+      double global_planning_ms = 0.0;
+      double local_planning_ms = 0.0;
+      double local_task_selection_ms = 0.0;
+      double local_path_search_ms = 0.0;
+      double local_tsp_solver_ms = 0.0;
+      double trajectory_optimization_ms = 0.0;
+      double control_output_ms = 0.0;
+      double communication_ms = 0.0;
+      double visualization_ms = 0.0;
+      double global_representation_update_ms = 0.0;
+      double viewpoint_update_ms = 0.0;
+      double coverage_update_ms = 0.0;
+      double global_map_build_ms = 0.0;
+      double global_map_merge_ms = 0.0;
+      double grid_world_task_update_ms = 0.0;
+      double global_path_search_ms = 0.0;
+      double grid_world_astar_ms = 0.0;
+      double astar_matrix_ms = 0.0;
+      double global_solver_compute_ms = 0.0;
+      double global_path_build_ms = 0.0;
+      std::uint64_t astar_call_count = 0;
+      int global_task_count = 0;
+    };
+
     bool keypose_cloud_update_;
     bool initialized_;
     bool first_initialization_;
@@ -235,6 +269,9 @@ namespace sensor_coverage_planner_3d_ns
     int free_paths_empty_count_;
 
     std::string exploration_log_path_;
+    std::string runtime_csv_path_;
+    std::uint64_t runtime_cycle_index_;
+    RuntimeRecord runtime_record_;
 
     ros::Time start_time_;
     ros::Time global_direction_switch_time_;
@@ -362,6 +399,8 @@ namespace sensor_coverage_planner_3d_ns
     void PublishPlannerAggressiveness();
 
     void WriteTimeLogToCSV(const std::string &label, double time_in_seconds);
+    void InitializeRuntimeCSV();
+    void WriteRuntimeCSVRow(double cycle_wall_ms);
 
     // Coordination
     void PublishExplorationInfo();

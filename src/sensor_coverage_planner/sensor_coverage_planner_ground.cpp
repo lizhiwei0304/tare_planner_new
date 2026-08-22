@@ -13,6 +13,12 @@
 #include "sensor_coverage_planner/sensor_coverage_planner_ground.h"
 #include <tare_msgs/ExplorationInfo.h>
 
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
+#include <iomanip>
+#include <sys/stat.h>
+
 namespace sensor_coverage_planner_3d_ns
 {
   bool PlannerParameters::ReadParameters(ros::NodeHandle &nh)
@@ -198,7 +204,7 @@ namespace sensor_coverage_planner_3d_ns
   }
 
   SensorCoveragePlanner3D::SensorCoveragePlanner3D(ros::NodeHandle &nh, ros::NodeHandle &nh_p)
-      : keypose_cloud_update_(false), initialized_(false), first_initialization_(false), lookahead_point_update_(false), relocation_(false), start_exploration_(false), exploration_finished_(false), others_finished_exploring_(false), near_home_(false), at_home_(false), stopped_(false), test_point_update_(false), viewpoint_ind_update_(false), step_(false), use_momentum_(false), lookahead_point_in_line_of_sight_(true), pause_(false), follow_manual_waypoint_(false), convoy_(false), relay_comms_(false), registered_cloud_count_(0), keypose_count_(0), direction_change_count_(0), direction_no_change_count_(0), momentum_activation_count_(0), next_global_subspace_index_(-1), free_paths_empty_count_(0)
+      : keypose_cloud_update_(false), initialized_(false), first_initialization_(false), lookahead_point_update_(false), relocation_(false), start_exploration_(false), exploration_finished_(false), others_finished_exploring_(false), near_home_(false), at_home_(false), stopped_(false), test_point_update_(false), viewpoint_ind_update_(false), step_(false), use_momentum_(false), lookahead_point_in_line_of_sight_(true), pause_(false), follow_manual_waypoint_(false), convoy_(false), relay_comms_(false), registered_cloud_count_(0), keypose_count_(0), direction_change_count_(0), direction_no_change_count_(0), momentum_activation_count_(0), next_global_subspace_index_(-1), free_paths_empty_count_(0), runtime_cycle_index_(0)
   {
     initialize(nh, nh_p);
     PrintExplorationStatus("Exploration Started", false);
@@ -212,11 +218,10 @@ namespace sensor_coverage_planner_3d_ns
       return false;
     }
 
-    exploration_log_path_ = "/home/mrobots/cmu_ws/exploration_log.txt";
-
     pd_.Initialize(nh, nh_p);
 
     id_ = pd_.multi_robot_exploration_info_manager_->GetSelfID();
+    InitializeRuntimeCSV();
 
     pd_.keypose_graph_->SetAllowVerticalEdge(false);
 
@@ -816,6 +821,7 @@ namespace sensor_coverage_planner_3d_ns
   void SensorCoveragePlanner3D::GlobalPlanning(std::vector<int> &global_cell_tsp_order,
                                                exploration_path_ns::ExplorationPath &global_path)
   {
+    const auto grid_world_task_start = std::chrono::steady_clock::now();
     misc_utils_ns::Timer global_tsp_timer("Global planning");
     global_tsp_timer.Start();
 
@@ -832,11 +838,21 @@ namespace sensor_coverage_planner_3d_ns
 
     pd_.viewpoint_manager_->UpdateCandidateViewPointCellStatus(pd_.grid_world_);
 
+    runtime_record_.grid_world_task_update_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - grid_world_task_start).count();
+
     misc_utils_ns::Timer vrp_timer("Global planning VRP");
     vrp_timer.Start();
     exploration_path_ns::ExplorationPath vrp_exploration_path = pd_.grid_world_->SolveGlobalVRP(
         pd_.viewpoint_manager_, pd_.all_robots_, global_cell_tsp_order, pd_.keypose_graph_);
     vrp_timer.Stop(false);
+    runtime_record_.global_path_search_ms = pd_.grid_world_->GetGlobalPathSearchRuntimeMs();
+    runtime_record_.grid_world_astar_ms = pd_.grid_world_->GetGridWorldAStarRuntimeMs();
+    runtime_record_.astar_matrix_ms = pd_.grid_world_->GetAStarMatrixRuntimeMs();
+    runtime_record_.global_solver_compute_ms = pd_.grid_world_->GetGlobalSolverComputeRuntimeMs();
+    runtime_record_.global_path_build_ms = pd_.grid_world_->GetGlobalPathBuildRuntimeMs();
+    runtime_record_.astar_call_count = pd_.grid_world_->GetAStarCallCount();
+    runtime_record_.global_task_count = pd_.grid_world_->GetGlobalTaskCount();
 
     global_path = vrp_exploration_path;
 
@@ -1619,6 +1635,11 @@ namespace sensor_coverage_planner_3d_ns
 
   void SensorCoveragePlanner3D::WriteTimeLogToCSV(const std::string &label, double time_in_seconds)
   {
+    if (exploration_log_path_.empty())
+    {
+      return;
+    }
+
     std::ofstream log_file;
     log_file.open(exploration_log_path_, std::ios::app); // 追加模式
 
@@ -1628,8 +1649,103 @@ namespace sensor_coverage_planner_3d_ns
       return;
     }
 
-    log_file << label << "," << time_in_seconds << std::endl;
+    log_file << label << ',' << id_ << ',' << std::fixed << std::setprecision(6) << ros::Time::now().toSec() << ','
+             << time_in_seconds << '\n';
     log_file.close();
+  }
+
+  void SensorCoveragePlanner3D::InitializeRuntimeCSV()
+  {
+    const std::string log_dir = "/home/mrobots/mtare";
+    if (mkdir(log_dir.c_str(), 0755) != 0 && errno != EEXIST)
+    {
+      ROS_ERROR_STREAM("Failed to create timing log directory: " << log_dir);
+      runtime_csv_path_.clear();
+      exploration_log_path_.clear();
+      return;
+    }
+
+    runtime_csv_path_ = log_dir + "/runtime_vehicle" + std::to_string(id_) + ".csv";
+    std::ofstream csv_file(runtime_csv_path_, std::ios::trunc);
+    if (!csv_file.is_open())
+    {
+      ROS_ERROR_STREAM("Failed to create runtime CSV: " << runtime_csv_path_);
+      runtime_csv_path_.clear();
+      return;
+    }
+
+    csv_file << "cycle_index,vehicle_id,ros_time_s,exploration_elapsed_s,cycle_valid,status,"
+                "viewpoint_candidate_count,map_backend,global_solver,hvrp_path_search_algorithm,"
+                "scene_update_ms,local_map_update_ms,global_map_update_ms,map_update_total_ms,"
+                "global_planning_ms,local_planning_ms,local_task_selection_ms,local_path_search_ms,"
+                "local_tsp_solver_ms,trajectory_optimization_ms,control_output_ms,communication_ms,"
+                "visualization_ms,algorithm_total_ms,accounted_total_ms,cycle_wall_ms,unaccounted_ms,"
+                "global_representation_update_ms,viewpoint_update_ms,coverage_update_ms,"
+                "global_map_build_ms,global_map_merge_ms,grid_world_task_update_ms,global_path_search_ms,"
+                "grid_world_dijkstra_ms,grid_world_astar_ms,dijkstra_matrix_ms,astar_matrix_ms,"
+                "path_compare_pair_count,path_compare_mismatch_count,path_compare_max_abs_cost_error,"
+                "global_solver_compute_ms,global_path_build_ms,dijkstra_call_count,astar_call_count,"
+                "global_task_count\n";
+    ROS_INFO_STREAM("Runtime CSV: " << runtime_csv_path_);
+
+    exploration_log_path_ =
+        log_dir + "/exploration_time_vehicle" + std::to_string(id_) + ".csv";
+    std::ofstream exploration_time_file(exploration_log_path_, std::ios::trunc);
+    if (!exploration_time_file.is_open())
+    {
+      ROS_ERROR_STREAM("Failed to create exploration time CSV: " << exploration_log_path_);
+      exploration_log_path_.clear();
+      return;
+    }
+    exploration_time_file << "event,vehicle_id,ros_time_s,elapsed_s\n";
+    ROS_INFO_STREAM("Exploration time CSV: " << exploration_log_path_);
+  }
+
+  void SensorCoveragePlanner3D::WriteRuntimeCSVRow(double cycle_wall_ms)
+  {
+    if (runtime_csv_path_.empty())
+    {
+      return;
+    }
+
+    std::ofstream csv_file(runtime_csv_path_, std::ios::app);
+    if (!csv_file.is_open())
+    {
+      ROS_ERROR_STREAM_THROTTLE(5.0, "Failed to append runtime CSV: " << runtime_csv_path_);
+      return;
+    }
+
+    const double map_update_total_ms =
+        runtime_record_.local_map_update_ms + runtime_record_.global_map_update_ms;
+    const double algorithm_total_ms = runtime_record_.scene_update_ms + map_update_total_ms +
+                                      runtime_record_.global_planning_ms + runtime_record_.local_planning_ms +
+                                      runtime_record_.trajectory_optimization_ms + runtime_record_.control_output_ms;
+    const double accounted_total_ms =
+        algorithm_total_ms + runtime_record_.communication_ms + runtime_record_.visualization_ms;
+    const double unaccounted_ms = std::max(0.0, cycle_wall_ms - accounted_total_ms);
+    const ros::Time now = ros::Time::now();
+    const double exploration_elapsed_s = start_time_.isZero() ? 0.0 : (now - start_time_).toSec();
+
+    csv_file << std::fixed << std::setprecision(6) << runtime_cycle_index_++ << ',' << id_ << ',' << now.toSec() << ','
+             << exploration_elapsed_s << ',' << (runtime_record_.cycle_valid ? 1 : 0) << ','
+             << runtime_record_.status << ',' << runtime_record_.viewpoint_candidate_count
+             << ",0,0," << (runtime_record_.cycle_valid ? "astar" : "none") << ','
+             << runtime_record_.scene_update_ms << ',' << runtime_record_.local_map_update_ms << ','
+             << runtime_record_.global_map_update_ms << ',' << map_update_total_ms << ','
+             << runtime_record_.global_planning_ms << ',' << runtime_record_.local_planning_ms << ','
+             << runtime_record_.local_task_selection_ms << ',' << runtime_record_.local_path_search_ms << ','
+             << runtime_record_.local_tsp_solver_ms << ',' << runtime_record_.trajectory_optimization_ms << ','
+             << runtime_record_.control_output_ms << ',' << runtime_record_.communication_ms << ','
+             << runtime_record_.visualization_ms << ',' << algorithm_total_ms << ',' << accounted_total_ms << ','
+             << cycle_wall_ms << ',' << unaccounted_ms << ','
+             << runtime_record_.global_representation_update_ms << ',' << runtime_record_.viewpoint_update_ms << ','
+             << runtime_record_.coverage_update_ms << ',' << runtime_record_.global_map_build_ms << ','
+             << runtime_record_.global_map_merge_ms << ',' << runtime_record_.grid_world_task_update_ms << ','
+             << runtime_record_.global_path_search_ms
+             << ",0.000000," << runtime_record_.grid_world_astar_ms << ",0.000000,"
+             << runtime_record_.astar_matrix_ms << ",0,0,0.000000,"
+             << runtime_record_.global_solver_compute_ms << ',' << runtime_record_.global_path_build_ms
+             << ",0," << runtime_record_.astar_call_count << ',' << runtime_record_.global_task_count << '\n';
   }
 
   void SensorCoveragePlanner3D::execute(const ros::TimerEvent &)
@@ -1676,6 +1792,12 @@ namespace sensor_coverage_planner_3d_ns
       ROS_INFO_STREAM("Start time (toSec()): " << start_time_.toSec());
     }
 
+    const auto cycle_start = std::chrono::steady_clock::now();
+    const auto elapsed_ms = [](const std::chrono::steady_clock::time_point &start) {
+      return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    };
+    runtime_record_ = RuntimeRecord();
+
     overall_processing_timer.Start();
     if (keypose_cloud_update_)
     {
@@ -1687,23 +1809,38 @@ namespace sensor_coverage_planner_3d_ns
       update_representation_timer.Start();
 
       // Update grid world
+      auto section_start = std::chrono::steady_clock::now();
       UpdateGlobalRepresentation();
+      runtime_record_.global_representation_update_ms += elapsed_ms(section_start);
 
+      section_start = std::chrono::steady_clock::now();
       int viewpoint_candidate_count = UpdateViewPoints();
+      runtime_record_.viewpoint_update_ms = elapsed_ms(section_start);
+      runtime_record_.viewpoint_candidate_count = viewpoint_candidate_count;
       if (viewpoint_candidate_count == 0)
       {
         ROS_WARN("Cannot get candidate viewpoints, skipping this round");
+        runtime_record_.scene_update_ms = runtime_record_.global_representation_update_ms +
+                                          runtime_record_.viewpoint_update_ms;
+        runtime_record_.status = "no_candidate_viewpoint";
+        overall_processing_timer.Stop(false);
+        overall_runtime_ = overall_processing_timer.GetDuration("ms");
+        WriteRuntimeCSVRow(elapsed_ms(cycle_start));
         return;
       }
 
+      section_start = std::chrono::steady_clock::now();
       UpdateKeyposeGraph();
+      runtime_record_.global_representation_update_ms += elapsed_ms(section_start);
 
       int uncovered_point_num = 0;
       int uncovered_frontier_point_num = 0;
       if (!exploration_finished_ || !pp_.kNoExplorationReturnHome)
       {
+        section_start = std::chrono::steady_clock::now();
         UpdateViewPointCoverage();
         UpdateCoveredAreas(uncovered_point_num, uncovered_frontier_point_num);
+        runtime_record_.coverage_update_ms = elapsed_ms(section_start);
       }
       else
       {
@@ -1712,6 +1849,8 @@ namespace sensor_coverage_planner_3d_ns
 
       update_representation_timer.Stop(false);
       update_representation_runtime_ += update_representation_timer.GetDuration("ms");
+      runtime_record_.scene_update_ms = runtime_record_.global_representation_update_ms +
+                                        runtime_record_.viewpoint_update_ms + runtime_record_.coverage_update_ms;
 
       pd_.multi_robot_exploration_info_manager_->UpdateCommsStatus(pd_.last_robot_position_);
       pd_.last_robot_position_ = pd_.robot_position_;
@@ -1738,11 +1877,19 @@ namespace sensor_coverage_planner_3d_ns
       // Global TSP
       std::vector<int> global_cell_tsp_order;
       exploration_path_ns::ExplorationPath global_path;
+      section_start = std::chrono::steady_clock::now();
       GlobalPlanning(global_cell_tsp_order, global_path);
+      runtime_record_.global_planning_ms = elapsed_ms(section_start);
 
       // Local TSP
       exploration_path_ns::ExplorationPath local_path;
+      section_start = std::chrono::steady_clock::now();
       LocalPlanning(uncovered_point_num, uncovered_frontier_point_num, global_path, local_path);
+      runtime_record_.local_planning_ms = elapsed_ms(section_start);
+      runtime_record_.local_task_selection_ms =
+          pd_.local_coverage_planner_->GetViewPointSamplingRuntime() / 1000.0;
+      runtime_record_.local_path_search_ms = pd_.local_coverage_planner_->GetFindPathRuntime() / 1000.0;
+      runtime_record_.local_tsp_solver_ms = pd_.local_coverage_planner_->GetTSPRuntime() / 1000.0;
 
       int viewpoint_count = local_path.GetNodeCount(exploration_path_ns::NodeType::LOCAL_VIEWPOINT);
 
@@ -1770,7 +1917,9 @@ namespace sensor_coverage_planner_3d_ns
       exploration_path_ns::ExplorationPath no_coverage_local_path;
       if (relay_comms_ || convoy_)
       {
+        section_start = std::chrono::steady_clock::now();
         LocalPlanningToFollowGlobalPath(global_path, no_coverage_local_path);
+        runtime_record_.local_planning_ms += elapsed_ms(section_start);
         local_path = no_coverage_local_path;
       }
 
@@ -1831,6 +1980,7 @@ namespace sensor_coverage_planner_3d_ns
         stopped_ = false;
       }
 
+      section_start = std::chrono::steady_clock::now();
       pd_.exploration_path_ = ConcatenateGlobalLocalPath(global_path, local_path);
 
       PublishExplorationState();
@@ -1839,10 +1989,12 @@ namespace sensor_coverage_planner_3d_ns
       lookahead_point_update_ =
           GetLookAheadPoint(pd_.exploration_path_, global_path, pd_.lookahead_point_, follow_local_path_from_start);
       PublishWaypoint();
+      runtime_record_.control_output_ms = elapsed_ms(section_start);
 
       overall_processing_timer.Stop(false);
       overall_runtime_ = overall_processing_timer.GetDuration("ms");
 
+      section_start = std::chrono::steady_clock::now();
       pd_.visualizer_->GetGlobalSubspaceMarker(pd_.grid_world_, global_cell_tsp_order);
       pd_.visualizer_->GetExploringCellMarkers(pd_.grid_world_);
       pd_.visualizer_->GetVRPPathMarkers(pd_.grid_world_);
@@ -1857,9 +2009,16 @@ namespace sensor_coverage_planner_3d_ns
       PublishGlobalPlanningVisualization(global_path, local_path);
       PublishCommsRelayPath(comms_relay_global_path, no_coverage_local_path);
       PublishRuntime();
+      runtime_record_.visualization_ms = elapsed_ms(section_start);
 
       // Multi-robot coordination
+      section_start = std::chrono::steady_clock::now();
       PublishExplorationInfo();
+      runtime_record_.communication_ms = elapsed_ms(section_start);
+
+      runtime_record_.cycle_valid = true;
+      runtime_record_.status = "ok";
+      WriteRuntimeCSVRow(elapsed_ms(cycle_start));
     }
   }
 
