@@ -10,6 +10,7 @@
  */
 
 #include <ros/package.h>
+#include <ros/serialization.h>
 #include "sensor_coverage_planner/sensor_coverage_planner_ground.h"
 #include <tare_msgs/ExplorationInfo.h>
 
@@ -1599,6 +1600,7 @@ namespace sensor_coverage_planner_3d_ns
 
   void SensorCoveragePlanner3D::PublishExplorationInfo()
   {
+    const auto communication_start = std::chrono::steady_clock::now();
     tare_msgs::ExplorationInfo exploration_info;
     pd_.grid_world_->GetExplorationInfo(pd_.keypose_graph_, exploration_info);
     exploration_info.secs_from_start = static_cast<uint32_t>((ros::Time::now() - start_time_).toSec());
@@ -1618,14 +1620,20 @@ namespace sensor_coverage_planner_3d_ns
         exploration_info.robot_update_secs.push_back(pd_.all_robots_[i].secs_from_start_);
       }
     }
-    exploration_info_pub_.publish(exploration_info);
-
     // Publish position
     geometry_msgs::PointStamped position_msg;
     position_msg.header.stamp = ros::Time::now();
     position_msg.header.frame_id = kWorldFrameID;
     position_msg.point = pd_.robot_position_;
+
+    const auto publish_start = std::chrono::steady_clock::now();
+    exploration_info_pub_.publish(exploration_info);
     robot_position_pub_.publish(position_msg);
+    const double publish_call_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - publish_start).count();
+    runtime_record_.communication_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - communication_start).count();
+    WriteCommunicationCSVRows(exploration_info, position_msg, publish_call_ms);
 
     int VRP_longest_route_length = pd_.grid_world_->GetGlobalVRPLongestPathLength();
     std_msgs::Int32 route_length_msg;
@@ -1699,6 +1707,125 @@ namespace sensor_coverage_planner_3d_ns
     }
     exploration_time_file << "event,vehicle_id,ros_time_s,elapsed_s\n";
     ROS_INFO_STREAM("Exploration time CSV: " << exploration_log_path_);
+
+    InitializeCommunicationCSVs(log_dir);
+  }
+
+  void SensorCoveragePlanner3D::InitializeCommunicationCSVs(const std::string &log_dir)
+  {
+    const int robot_num = pd_.grid_world_->GetRobotNumber();
+    communication_log_states_.clear();
+    communication_log_states_.resize(robot_num);
+    const auto session_id = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                std::chrono::system_clock::now().time_since_epoch())
+                                .count();
+
+    for (int remote_robot_id = 0; remote_robot_id < robot_num; ++remote_robot_id)
+    {
+      if (remote_robot_id == id_)
+      {
+        continue;
+      }
+
+      CommunicationLogState &state = communication_log_states_[remote_robot_id];
+      state.csv_path = log_dir + "/communication_vehicle" + std::to_string(id_) + "_vehicle" +
+                       std::to_string(remote_robot_id) + "_" + std::to_string(session_id) + ".csv";
+      std::ofstream csv_file(state.csv_path, std::ios::trunc);
+      if (!csv_file.is_open())
+      {
+        ROS_ERROR_STREAM("Failed to create communication CSV: " << state.csv_path);
+        state.csv_path.clear();
+        continue;
+      }
+
+      csv_file << "ros_time_s,elapsed_s,wall_time_s,wall_elapsed_s,message_type,local_robot_id,remote_robot_id,"
+                  "success,cells_count,cells_bytes,global_cell_ids_count,global_cell_ids_bytes,"
+                  "local_cell_ids_count,local_cell_ids_bytes,roadmap_edges_count,roadmap_edges_bytes,"
+                  "robot_positions_count,robot_positions_bytes,robot_update_secs_count,robot_update_secs_bytes,"
+                  "metadata_bytes,exploration_info_bytes,position_bytes,total_bytes,publish_call_ms,"
+                  "cumulative_bytes,average_bytes_per_s,instantaneous_bytes_per_s\n";
+      ROS_INFO_STREAM("Communication CSV: " << state.csv_path);
+    }
+  }
+
+  void SensorCoveragePlanner3D::WriteCommunicationCSVRows(
+      const tare_msgs::ExplorationInfo &exploration_info, const geometry_msgs::PointStamped &position_msg,
+      double publish_call_ms)
+  {
+    const std::uint64_t cells_bytes = ros::serialization::serializationLength(exploration_info.cells);
+    const std::uint64_t global_cell_ids_bytes =
+        ros::serialization::serializationLength(exploration_info.global_cell_ids);
+    const std::uint64_t local_cell_ids_bytes =
+        ros::serialization::serializationLength(exploration_info.local_cell_ids);
+    const std::uint64_t roadmap_edges_bytes =
+        ros::serialization::serializationLength(exploration_info.roadmap_edges);
+    const std::uint64_t robot_positions_bytes =
+        ros::serialization::serializationLength(exploration_info.robot_positions);
+    const std::uint64_t robot_update_secs_bytes =
+        ros::serialization::serializationLength(exploration_info.robot_update_secs);
+    const std::uint64_t exploration_info_bytes = ros::serialization::serializationLength(exploration_info);
+    const std::uint64_t position_bytes = ros::serialization::serializationLength(position_msg);
+    const std::uint64_t known_field_bytes = cells_bytes + global_cell_ids_bytes + local_cell_ids_bytes +
+                                            roadmap_edges_bytes + robot_positions_bytes + robot_update_secs_bytes;
+    const std::uint64_t metadata_bytes =
+        exploration_info_bytes >= known_field_bytes ? exploration_info_bytes - known_field_bytes : 0;
+    const std::uint64_t total_bytes = exploration_info_bytes + position_bytes;
+
+    const double ros_time_s = ros::Time::now().toSec();
+    const double wall_time_s = std::chrono::duration<double>(
+                                   std::chrono::system_clock::now().time_since_epoch())
+                                   .count();
+
+    for (int remote_robot_id = 0; remote_robot_id < communication_log_states_.size(); ++remote_robot_id)
+    {
+      if (remote_robot_id == id_)
+      {
+        continue;
+      }
+
+      CommunicationLogState &state = communication_log_states_[remote_robot_id];
+      if (state.csv_path.empty())
+      {
+        continue;
+      }
+
+      if (!state.has_sample)
+      {
+        state.start_ros_time_s = ros_time_s;
+        state.start_wall_time_s = wall_time_s;
+        state.last_ros_time_s = ros_time_s;
+        state.has_sample = true;
+      }
+
+      const double elapsed_s = ros_time_s - state.start_ros_time_s;
+      const double wall_elapsed_s = wall_time_s - state.start_wall_time_s;
+      const double interval_s = ros_time_s - state.last_ros_time_s;
+      state.cumulative_bytes += total_bytes;
+      const double average_bytes_per_s =
+          elapsed_s > 0.0 ? state.cumulative_bytes / elapsed_s : 0.0;
+      const double instantaneous_bytes_per_s = interval_s > 0.0 ? total_bytes / interval_s : 0.0;
+      state.last_ros_time_s = ros_time_s;
+
+      const bool success = remote_robot_id < pd_.all_robots_.size() && pd_.all_robots_[remote_robot_id].in_comms_;
+      std::ofstream csv_file(state.csv_path, std::ios::app);
+      if (!csv_file.is_open())
+      {
+        ROS_ERROR_STREAM_THROTTLE(5.0, "Failed to append communication CSV: " << state.csv_path);
+        continue;
+      }
+
+      csv_file << std::fixed << std::setprecision(6) << ros_time_s << ',' << elapsed_s << ',' << wall_time_s << ','
+               << wall_elapsed_s << ",exploration_info+position," << id_ << ',' << remote_robot_id << ','
+               << (success ? 1 : 0) << ',' << exploration_info.cells.size() << ',' << cells_bytes << ','
+               << exploration_info.global_cell_ids.size() << ',' << global_cell_ids_bytes << ','
+               << exploration_info.local_cell_ids.size() << ',' << local_cell_ids_bytes << ','
+               << exploration_info.roadmap_edges.size() << ',' << roadmap_edges_bytes << ','
+               << exploration_info.robot_positions.size() << ',' << robot_positions_bytes << ','
+               << exploration_info.robot_update_secs.size() << ',' << robot_update_secs_bytes << ','
+               << metadata_bytes << ',' << exploration_info_bytes << ',' << position_bytes << ',' << total_bytes << ','
+               << publish_call_ms << ',' << state.cumulative_bytes << ',' << average_bytes_per_s << ','
+               << instantaneous_bytes_per_s << '\n';
+    }
   }
 
   void SensorCoveragePlanner3D::WriteRuntimeCSVRow(double cycle_wall_ms)
@@ -2012,9 +2139,7 @@ namespace sensor_coverage_planner_3d_ns
       runtime_record_.visualization_ms = elapsed_ms(section_start);
 
       // Multi-robot coordination
-      section_start = std::chrono::steady_clock::now();
       PublishExplorationInfo();
-      runtime_record_.communication_ms = elapsed_ms(section_start);
 
       runtime_record_.cycle_valid = true;
       runtime_record_.status = "ok";

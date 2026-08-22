@@ -228,6 +228,16 @@ namespace sensor_coverage_planner_3d_ns
       int global_task_count = 0;
     };
 
+    struct CommunicationLogState
+    {
+      std::string csv_path;
+      std::uint64_t cumulative_bytes = 0;
+      double start_ros_time_s = 0.0;
+      double start_wall_time_s = 0.0;
+      double last_ros_time_s = 0.0;
+      bool has_sample = false;
+    };
+
     bool keypose_cloud_update_;
     bool initialized_;
     bool first_initialization_;
@@ -272,6 +282,7 @@ namespace sensor_coverage_planner_3d_ns
     std::string runtime_csv_path_;
     std::uint64_t runtime_cycle_index_;
     RuntimeRecord runtime_record_;
+    std::vector<CommunicationLogState> communication_log_states_;
 
     ros::Time start_time_;
     ros::Time global_direction_switch_time_;
@@ -401,6 +412,9 @@ namespace sensor_coverage_planner_3d_ns
     void WriteTimeLogToCSV(const std::string &label, double time_in_seconds);
     void InitializeRuntimeCSV();
     void WriteRuntimeCSVRow(double cycle_wall_ms);
+    void InitializeCommunicationCSVs(const std::string &log_dir);
+    void WriteCommunicationCSVRows(const tare_msgs::ExplorationInfo &exploration_info,
+                                   const geometry_msgs::PointStamped &position_msg, double publish_call_ms);
 
     // Coordination
     void PublishExplorationInfo();
