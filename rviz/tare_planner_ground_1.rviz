@@ -4,10 +4,11 @@ Panels:
     Name: Displays
     Property Tree Widget:
       Expanded:
-        - /Local1
+        - /Global1
+        - /Local1/LocalPath1
         - /CommsRange1
       Splitter Ratio: 0.5466237664222717
-    Tree Height: 783
+    Tree Height: 443
   - Class: rviz/Selection
     Name: Selection
   - Class: rviz/Tool Properties
@@ -66,13 +67,13 @@ Visualization Manager:
           Use rainbow: true
           Value: false
         - Class: rviz/Marker
-          Enabled: false
-          Marker Topic: /vehicle1/sensor_coverage_planner/logging/keypose_graph_edge_marker
+          Enabled: true
+          Marker Topic: /vehicle1/logging/keypose_graph_edge_marker
           Name: KeyposeGraphEdge
           Namespaces:
-            {}
+            "": true
           Queue Size: 100
-          Value: false
+          Value: true
         - Class: rviz/Marker
           Enabled: true
           Marker Topic: /vehicle1/logging/tare_visualizer/exploring_subspaces
@@ -117,7 +118,7 @@ Visualization Manager:
           Color: 255; 255; 255
           Color Transformer: FlatColor
           Decay Time: 0
-          Enabled: true
+          Enabled: false
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Max Intensity: 2
@@ -130,11 +131,11 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 0.10000000149011612
           Style: Flat Squares
-          Topic: /vehicle1/sensor_coverage_planner/logging/planner_cloud
+          Topic: /vehicle1/logging/planner_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: true
+          Value: false
         - Alpha: 1
           Autocompute Intensity Bounds: true
           Autocompute Value Bounds:
@@ -233,13 +234,13 @@ Visualization Manager:
     - Class: rviz/Group
       Displays:
         - Class: rviz/Marker
-          Enabled: false
-          Marker Topic: /vehicle1/sensor_coverage_planner/logging/tare_visualizer/local_planning_horizon
+          Enabled: true
+          Marker Topic: /vehicle1/logging/tare_visualizer/local_planning_horizon
           Name: LocalPlanningHorizon
           Namespaces:
-            {}
+            "": true
           Queue Size: 100
-          Value: false
+          Value: true
         - Alpha: 0.5
           Autocompute Intensity Bounds: false
           Autocompute Value Bounds:
@@ -265,7 +266,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 0.5
           Style: Spheres
-          Topic: /vehicle1/sensor_coverage_planner/logging/viewpoint_vis_cloud
+          Topic: /vehicle1/logging/viewpoint_vis_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -295,7 +296,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 1
           Style: Spheres
-          Topic: /vehicle1/sensor_coverage_planner/logging/selected_viewpoint_vis_cloud
+          Topic: /vehicle1/logging/selected_viewpoint_vis_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -325,7 +326,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 2
           Style: Spheres
-          Topic: /vehicle1/sensor_coverage_planner/logging/lookahead_point_cloud
+          Topic: /vehicle1/logging/lookahead_point_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -351,7 +352,7 @@ Visualization Manager:
           Radius: 0.029999999329447746
           Shaft Diameter: 0.10000000149011612
           Shaft Length: 0.10000000149011612
-          Topic: /vehicle1/sensor_coverage_planner/logging/local_path
+          Topic: /vehicle1/logging/local_path
           Unreliable: false
           Value: true
         - Alpha: 1
@@ -377,7 +378,7 @@ Visualization Manager:
           Size (Pixels): 2
           Size (m): 0.20000000298023224
           Style: Points
-          Topic: /vehicle1/sensor_coverage_planner/logging/uncovered_cloud
+          Topic: /vehicle1/logging/uncovered_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -405,7 +406,7 @@ Visualization Manager:
           Size (Pixels): 2
           Size (m): 0.30000001192092896
           Style: Points
-          Topic: /vehicle1/sensor_coverage_planner/logging/uncovered_frontier_cloud
+          Topic: /vehicle1/logging/uncovered_frontier_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -442,7 +443,7 @@ Visualization Manager:
           Color: 255; 255; 255
           Color Transformer: Intensity
           Decay Time: 0
-          Enabled: false
+          Enabled: true
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Min Color: 0; 0; 0
@@ -457,7 +458,7 @@ Visualization Manager:
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: false
+          Value: true
         - Alpha: 1
           Buffer Length: 1
           Class: rviz/Path
@@ -486,7 +487,7 @@ Visualization Manager:
       Name: Local
     - Class: rviz/Marker
       Enabled: false
-      Marker Topic: /vehicle1/sensor_coverage_planner/logging/tare_visualizer/comms_range
+      Marker Topic: /vehicle1/logging/tare_visualizer/comms_range
       Name: CommsRange
       Namespaces:
         {}
@@ -515,7 +516,7 @@ Visualization Manager:
       Size (Pixels): 3
       Size (m): 2
       Style: Spheres
-      Topic: /vehicle1/sensor_coverage_planner/logging/tare_visualizer/robot_positions_cloud
+      Topic: /vehicle1/logging/tare_visualizer/robot_positions_cloud
       Unreliable: false
       Use Fixed Frame: true
       Use rainbow: true
@@ -548,7 +549,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/XYOrbit
-      Distance: 122.98493957519531
+      Distance: 157.1016845703125
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -556,17 +557,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 2.0744380950927734
-        Y: -76.73624420166016
-        Z: 0.7042952179908752
+        X: -5.477085113525391
+        Y: -22.516510009765625
+        Z: 0.7043255567550659
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.389796495437622
+      Pitch: 1.4547964334487915
       Target Frame: map
-      Yaw: 4.72539758682251
+      Yaw: 4.713577747344971
     Saved: ~
 Window Geometry:
   Displays:

@@ -4,10 +4,8 @@ Panels:
     Name: Displays
     Property Tree Widget:
       Expanded:
-        - /Global1/ExploredAreas1
+        - /Global1
         - /Local1
-        - /PointCloud22
-        - /PointCloud23
       Splitter Ratio: 0.5466237664222717
     Tree Height: 783
   - Class: rviz/Selection
@@ -68,13 +66,13 @@ Visualization Manager:
           Use rainbow: true
           Value: false
         - Class: rviz/Marker
-          Enabled: false
-          Marker Topic: /vehicle2/sensor_coverage_planner/logging/keypose_graph_edge_marker
+          Enabled: true
+          Marker Topic: /vehicle2/logging/keypose_graph_edge_marker
           Name: KeyposeGraphEdge
           Namespaces:
-            {}
+            "": true
           Queue Size: 100
-          Value: false
+          Value: true
         - Class: rviz/Marker
           Enabled: true
           Marker Topic: /vehicle2/logging/tare_visualizer/exploring_subspaces
@@ -119,7 +117,7 @@ Visualization Manager:
           Color: 255; 255; 255
           Color Transformer: FlatColor
           Decay Time: 0
-          Enabled: true
+          Enabled: false
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Max Intensity: 2
@@ -132,11 +130,11 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 0.10000000149011612
           Style: Flat Squares
-          Topic: /vehicle2/sensor_coverage_planner/logging/planner_cloud
+          Topic: /vehicle2/logging/planner_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: true
+          Value: false
         - Alpha: 0.10000000149011612
           Autocompute Intensity Bounds: true
           Autocompute Value Bounds:
@@ -202,18 +200,46 @@ Visualization Manager:
           Topic: /vehicle2/navigation_boundary
           Unreliable: false
           Value: false
+        - Alpha: 1
+          Autocompute Intensity Bounds: true
+          Autocompute Value Bounds:
+            Max Value: 10
+            Min Value: -10
+            Value: true
+          Axis: Z
+          Channel Name: intensity
+          Class: rviz/PointCloud2
+          Color: 255; 255; 255
+          Color Transformer: Intensity
+          Decay Time: 0
+          Enabled: true
+          Invert Rainbow: false
+          Max Color: 255; 255; 255
+          Min Color: 0; 0; 0
+          Name: Trajectory
+          Position Transformer: XYZ
+          Queue Size: 10
+          Selectable: true
+          Size (Pixels): 3
+          Size (m): 0.009999999776482582
+          Style: Points
+          Topic: /vehicle2/trajectory
+          Unreliable: false
+          Use Fixed Frame: true
+          Use rainbow: true
+          Value: true
       Enabled: true
       Name: Global
     - Class: rviz/Group
       Displays:
         - Class: rviz/Marker
-          Enabled: false
-          Marker Topic: /vehicle2/sensor_coverage_planner/logging/tare_visualizer/local_planning_horizon
+          Enabled: true
+          Marker Topic: /vehicle2/logging/tare_visualizer/local_planning_horizon
           Name: LocalPlanningHorizon
           Namespaces:
-            {}
+            "": true
           Queue Size: 100
-          Value: false
+          Value: true
         - Alpha: 0.5
           Autocompute Intensity Bounds: false
           Autocompute Value Bounds:
@@ -239,7 +265,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 0.5
           Style: Spheres
-          Topic: /vehicle2/sensor_coverage_planner/logging/viewpoint_vis_cloud
+          Topic: /vehicle2/logging/viewpoint_vis_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -269,7 +295,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 1
           Style: Spheres
-          Topic: /vehicle2/sensor_coverage_planner/logging/selected_viewpoint_vis_cloud
+          Topic: /vehicle2/logging/selected_viewpoint_vis_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -299,7 +325,7 @@ Visualization Manager:
           Size (Pixels): 3
           Size (m): 2
           Style: Spheres
-          Topic: /vehicle2/sensor_coverage_planner/logging/lookahead_point_cloud
+          Topic: /vehicle2/logging/lookahead_point_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -325,7 +351,7 @@ Visualization Manager:
           Radius: 0.029999999329447746
           Shaft Diameter: 0.10000000149011612
           Shaft Length: 0.10000000149011612
-          Topic: /vehicle2/sensor_coverage_planner/logging/local_path
+          Topic: /vehicle2/logging/local_path
           Unreliable: false
           Value: true
         - Alpha: 1
@@ -351,7 +377,7 @@ Visualization Manager:
           Size (Pixels): 2
           Size (m): 0.20000000298023224
           Style: Points
-          Topic: /vehicle2/sensor_coverage_planner/logging/uncovered_cloud
+          Topic: /vehicle2/logging/uncovered_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -379,7 +405,7 @@ Visualization Manager:
           Size (Pixels): 2
           Size (m): 0.30000001192092896
           Style: Points
-          Topic: /vehicle2/sensor_coverage_planner/logging/uncovered_frontier_cloud
+          Topic: /vehicle2/logging/uncovered_frontier_cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
@@ -416,7 +442,7 @@ Visualization Manager:
           Color: 255; 255; 255
           Color Transformer: Intensity
           Decay Time: 0
-          Enabled: false
+          Enabled: true
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Min Color: 0; 0; 0
@@ -431,7 +457,7 @@ Visualization Manager:
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: false
+          Value: true
         - Alpha: 1
           Buffer Length: 1
           Class: rviz/Path
@@ -460,7 +486,7 @@ Visualization Manager:
       Name: Local
     - Class: rviz/Marker
       Enabled: false
-      Marker Topic: /vehicle2/sensor_coverage_planner/logging/tare_visualizer/comms_range
+      Marker Topic: /vehicle2/logging/tare_visualizer/comms_range
       Name: CommsRange
       Namespaces:
         {}
@@ -489,39 +515,11 @@ Visualization Manager:
       Size (Pixels): 3
       Size (m): 2
       Style: Spheres
-      Topic: /vehicle2/sensor_coverage_planner/logging/tare_visualizer/robot_positions_cloud
+      Topic: /vehicle2/logging/tare_visualizer/robot_positions_cloud
       Unreliable: false
       Use Fixed Frame: true
       Use rainbow: true
       Value: false
-    - Alpha: 1
-      Autocompute Intensity Bounds: true
-      Autocompute Value Bounds:
-        Max Value: 10
-        Min Value: -10
-        Value: true
-      Axis: Z
-      Channel Name: intensity
-      Class: rviz/PointCloud2
-      Color: 255; 255; 255
-      Color Transformer: Intensity
-      Decay Time: 0
-      Enabled: true
-      Invert Rainbow: false
-      Max Color: 255; 255; 255
-      Min Color: 0; 0; 0
-      Name: PointCloud2
-      Position Transformer: XYZ
-      Queue Size: 10
-      Selectable: true
-      Size (Pixels): 3
-      Size (m): 0.009999999776482582
-      Style: Points
-      Topic: /vehicle2/trajectory
-      Unreliable: false
-      Use Fixed Frame: true
-      Use rainbow: true
-      Value: true
     - Alpha: 0.10000000149011612
       Autocompute Intensity Bounds: true
       Autocompute Value Bounds:
@@ -538,7 +536,7 @@ Visualization Manager:
       Invert Rainbow: false
       Max Color: 255; 255; 255
       Min Color: 0; 0; 0
-      Name: PointCloud2
+      Name: Explorated_area1
       Position Transformer: XYZ
       Queue Size: 10
       Selectable: true
@@ -566,7 +564,7 @@ Visualization Manager:
       Invert Rainbow: false
       Max Color: 255; 255; 255
       Min Color: 0; 0; 0
-      Name: PointCloud2
+      Name: Explorated_area2
       Position Transformer: XYZ
       Queue Size: 10
       Selectable: true
@@ -606,7 +604,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/XYOrbit
-      Distance: 249.17816162109375
+      Distance: 140.62644958496094
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -614,17 +612,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -3.4821317195892334
-        Y: -58.48131561279297
+        X: 2.1795177459716797
+        Y: -18.65050506591797
         Z: 0.704297661781311
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.5697963237762451
+      Pitch: 1.5647963285446167
       Target Frame: map
-      Yaw: 4.692225933074951
+      Yaw: 4.702240943908691
     Saved: ~
 Window Geometry:
   Displays:
