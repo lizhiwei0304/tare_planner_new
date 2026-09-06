@@ -549,7 +549,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/XYOrbit
-      Distance: 147.4718780517578
+      Distance: 201.26333618164062
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -557,8 +557,8 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -1.8181605339050293
-        Y: -24.55835723876953
+        X: -11.270881652832031
+        Y: -44.22212219238281
         Z: 0.704297661781311
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806

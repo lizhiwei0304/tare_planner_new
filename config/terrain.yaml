@@ -18,7 +18,7 @@ pub_comms_relay_topic_: relay_comms
 
 kAutoStart: false
 kRushHome: true
-kUseTerrainHeight: false
+kUseTerrainHeight: true
 kCheckTerrainCollision: true
 kExtendWayPoint: true
 kUseLineOfSightLookAheadPoint: true
@@ -105,9 +105,9 @@ kGridWorldZNum: 121
 kGridWorldCellHeight: 3.0
 kCellToCellDistanceOffset: 500
 kGridWorldNearbyGridNum: 5
-kMinAddPointNumSmall: 40
+kMinAddPointNumSmall: 10
 kMinAddPointNumBig: 60
-kMinAddFrontierPointNum: 20
+kMinAddFrontierPointNum: 10
 kCellExploringToCoveredThr: 1
 kCellCoveredToExploringThr: 10
 kCellExploringToAlmostCoveredThr: 10
