@@ -1,5 +1,5 @@
 # Sensor Coverage Planner Ground
-sub_start_exploration_topic_: start_exploration
+sub_start_exploration_topic_: /start_exploration
 sub_terrain_map_topic_: terrain_map
 sub_terrain_map_ext_topic_: terrain_map_ext
 sub_state_estimation_topic_: state_estimation_at_scan
@@ -16,7 +16,7 @@ pub_waypoint_topic_: way_point
 pub_momentum_activation_count_topic_: momentum_activation_count
 pub_comms_relay_topic_: relay_comms
 
-kAutoStart: true
+kAutoStart: false
 kRushHome: true
 kUseTerrainHeight: false
 kCheckTerrainCollision: true
